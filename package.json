@@ -9,6 +9,8 @@
     "preview": "node node_modules/vite/bin/vite.js preview"
   },
   "devDependencies": {
+    "jpeg-js": "^0.4.4",
+    "pngjs": "^7.0.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.5"
   },

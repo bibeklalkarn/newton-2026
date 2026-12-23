@@ -16,4 +16,11 @@ export interface RigPose {
   time: number;                   // seconds since boot, drives idle bob/blink
   facing: 1 | -1;                 // 1 = facing right
   scale?: number;                 // default 1
+  walking?: boolean;
+  airborne?: boolean;
+  lift?: number;                  // draw this far above y (shadow stays at y)
+  vy?: number;                    // vertical speed, positive = falling
+  startled?: boolean;
+  squash?: number;                // + stretched tall, - squashed flat
+  pointing?: boolean;             // giving a hint or cheering
 }

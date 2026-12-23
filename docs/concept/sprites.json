@@ -1,0 +1,222 @@
+{
+  "sheets": {
+    "newton_walk": {
+      "file": "newton_walk.png",
+      "sheetW": 1264,
+      "sheetH": 617,
+      "cellW": 316,
+      "cellH": 617,
+      "frameCount": 4,
+      "baselineY": 605,
+      "recommendedFps": 8,
+      "frames": [
+        {
+          "name": "walk_0",
+          "x": 0,
+          "y": 0,
+          "w": 316,
+          "h": 617,
+          "spriteW": 292,
+          "spriteH": 590,
+          "baselineY": 605
+        },
+        {
+          "name": "walk_1",
+          "x": 316,
+          "y": 0,
+          "w": 316,
+          "h": 617,
+          "spriteW": 201,
+          "spriteH": 584,
+          "baselineY": 605
+        },
+        {
+          "name": "walk_2",
+          "x": 632,
+          "y": 0,
+          "w": 316,
+          "h": 617,
+          "spriteW": 289,
+          "spriteH": 590,
+          "baselineY": 605
+        },
+        {
+          "name": "walk_3",
+          "x": 948,
+          "y": 0,
+          "w": 316,
+          "h": 617,
+          "spriteW": 217,
+          "spriteH": 593,
+          "baselineY": 605
+        }
+      ]
+    },
+    "newton_states": {
+      "file": "newton_states.png",
+      "sheetW": 1348,
+      "sheetH": 559,
+      "cellW": 337,
+      "cellH": 559,
+      "frameCount": 4,
+      "baselineY": 547,
+      "recommendedFps": 0,
+      "frames": [
+        {
+          "name": "idle",
+          "x": 0,
+          "y": 0,
+          "w": 337,
+          "h": 559,
+          "spriteW": 283,
+          "spriteH": 535,
+          "baselineY": 547
+        },
+        {
+          "name": "blink",
+          "x": 337,
+          "y": 0,
+          "w": 337,
+          "h": 559,
+          "spriteW": 284,
+          "spriteH": 534,
+          "baselineY": 547
+        },
+        {
+          "name": "jump",
+          "x": 674,
+          "y": 0,
+          "w": 337,
+          "h": 559,
+          "spriteW": 296,
+          "spriteH": 478,
+          "baselineY": 547
+        },
+        {
+          "name": "surprised",
+          "x": 1011,
+          "y": 0,
+          "w": 337,
+          "h": 559,
+          "spriteW": 313,
+          "spriteH": 428,
+          "baselineY": 547
+        }
+      ]
+    },
+    "noor_walk": {
+      "file": "noor_walk.png",
+      "sheetW": 1280,
+      "sheetH": 589,
+      "cellW": 320,
+      "cellH": 589,
+      "frameCount": 4,
+      "baselineY": 577,
+      "recommendedFps": 8,
+      "frames": [
+        {
+          "name": "walk_0",
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 589,
+          "spriteW": 282,
+          "spriteH": 563,
+          "baselineY": 577
+        },
+        {
+          "name": "walk_1",
+          "x": 320,
+          "y": 0,
+          "w": 320,
+          "h": 589,
+          "spriteW": 219,
+          "spriteH": 562,
+          "baselineY": 577
+        },
+        {
+          "name": "walk_2",
+          "x": 640,
+          "y": 0,
+          "w": 320,
+          "h": 589,
+          "spriteW": 296,
+          "spriteH": 560,
+          "baselineY": 577
+        },
+        {
+          "name": "walk_3",
+          "x": 960,
+          "y": 0,
+          "w": 320,
+          "h": 589,
+          "spriteW": 242,
+          "spriteH": 565,
+          "baselineY": 577
+        }
+      ]
+    },
+    "noor_states": {
+      "file": "noor_states.png",
+      "sheetW": 1416,
+      "sheetH": 529,
+      "cellW": 354,
+      "cellH": 529,
+      "frameCount": 4,
+      "baselineY": 517,
+      "recommendedFps": 0,
+      "frames": [
+        {
+          "name": "idle",
+          "x": 0,
+          "y": 0,
+          "w": 354,
+          "h": 529,
+          "spriteW": 249,
+          "spriteH": 505,
+          "baselineY": 517
+        },
+        {
+          "name": "blink",
+          "x": 354,
+          "y": 0,
+          "w": 354,
+          "h": 529,
+          "spriteW": 250,
+          "spriteH": 505,
+          "baselineY": 517
+        },
+        {
+          "name": "jump",
+          "x": 708,
+          "y": 0,
+          "w": 354,
+          "h": 529,
+          "spriteW": 323,
+          "spriteH": 469,
+          "baselineY": 517
+        },
+        {
+          "name": "point",
+          "x": 1062,
+          "y": 0,
+          "w": 354,
+          "h": 529,
+          "spriteW": 330,
+          "spriteH": 478,
+          "baselineY": 517
+        }
+      ]
+    }
+  },
+  "notes": {
+    "background": "transparent RGBA (edge flood-filled; enclosed compass-chain pockets cleared on newton_states.png)",
+    "facing": "right (flip X for left)",
+    "blinkTimingMs": 120,
+    "blinkIntervalSec": [
+      2.8,
+      5.0
+    ],
+    "walkNote": "walk_0 and walk_2 share a similar forward stride silhouette; walk_1 and walk_3 are distinct passing poses. Cycle 0->1->2->3 at 8-9 fps with a subtle 2-3px bounce for smooth motion."
+  }
+}

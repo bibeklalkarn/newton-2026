@@ -63,3 +63,23 @@ export function drawBubble(ctx: CanvasRenderingContext2D, anchorX: number, ancho
   lines.forEach((line, i) => ctx.fillText(line, left + w / 2, top + 22 + i * 24));
   ctx.restore();
 }
+
+/** Non-blocking bubble queue: one line at a time, the game keeps running underneath. */
+export class Speech {
+  private queue: string[] = [];
+  private left = 0;
+  text = '';
+
+  say(...lines: string[]): void {
+    this.queue = lines;
+    this.left = 0;
+    this.update(0);
+  }
+
+  update(dt: number): void {
+    this.left -= dt;
+    if (this.left > 0) return;
+    this.text = this.queue.shift() ?? '';
+    this.left = this.text ? 1.4 + this.text.length * 0.04 : 0;
+  }
+}
