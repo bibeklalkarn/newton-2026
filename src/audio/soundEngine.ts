@@ -43,13 +43,22 @@ export function tone(
   osc.stop(at + length + 0.02);
 }
 
-export type Sfx = 'jump' | 'land' | 'pop' | 'bell';
+import type { Sound } from '../game/events';
 
-export function play(name: Sfx): void {
+export function play(name: Sound): void {
   if (!ctx || !master) return;
   const t = ctx.currentTime;
   if (name === 'jump') tone(ctx, master, t, 260, 620, 0.14, 'triangle', 0.18);
   if (name === 'land') tone(ctx, master, t, 150, 60, 0.12, 'sine', 0.3);
   if (name === 'pop') tone(ctx, master, t, 500, 900, 0.08, 'sine', 0.15);
+  if (name === 'thud') tone(ctx, master, t, 110, 45, 0.25, 'triangle', 0.35);
+  if (name === 'ratchet') tone(ctx, master, t, 900, 300, 0.05, 'square', 0.08);
+  if (name === 'boing') tone(ctx, master, t, 180, 720, 0.25, 'sine', 0.3);
+  if (name === 'whoosh') tone(ctx, master, t, 200, 1400, 0.8, 'sawtooth', 0.09);
+  if (name === 'boost') { tone(ctx, master, t, 300, 1300, 0.3, 'sawtooth', 0.1); tone(ctx, master, t, 600, 1900, 0.25, 'sine', 0.12); }
+  if (name === 'squelch') tone(ctx, master, t, 320, 55, 0.28, 'sawtooth', 0.14);
+  if (name === 'bonk') tone(ctx, master, t, 240, 190, 0.18, 'square', 0.14);
+  if (name === 'phase') [660, 990, 1320].forEach((f, i) => tone(ctx!, master!, t + i * 0.09, f, f * 1.5, 0.7, 'sine', 0.09));
+  if (name === 'tick') tone(ctx, master, t, 1600, 1200, 0.04, 'square', 0.05);
   if (name === 'bell') [784, 988, 1175, 1568].forEach((f, i) => tone(ctx!, master!, t + i * 0.07, f, f, 0.6, 'sine', 0.14));
 }

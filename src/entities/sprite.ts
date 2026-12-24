@@ -92,7 +92,7 @@ export function drawSprite(
   ctx.save();
   if (!pose.airborne) {
     ctx.fillStyle = 'rgba(30,27,46,0.16)';
-    ctx.fill(ellipsePath(x, y, 22 * scale, 3.5 * scale));
+    ctx.fill(ellipsePath(x, y, 34 * scale, 5 * scale));
   }
   ctx.translate(x, y - lift - bob);
   ctx.scale(scale * facing * k * (1 - squash * 0.6), scale * k * (1 + squash));

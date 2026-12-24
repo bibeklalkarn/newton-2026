@@ -1,7 +1,7 @@
 import type { RigPose } from '../types';
 import { drawSprite, groundFrame } from './sprite';
 
-export const NEWTON_HEIGHT = 92;
+export const NEWTON_HEIGHT = 148;
 const FAST_FALL = 750; // virtual px/s; faster than landing an ordinary jump
 
 /** Sir Isaac Newton. */

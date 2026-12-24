@@ -1,11 +1,12 @@
 import type { Vec2 } from '../types';
 
-export type Action = 'left' | 'right' | 'jump' | 'interact' | 'lens' | 'hint' | 'mute' | 'pause';
+export type Action = 'left' | 'right' | 'jump' | 'down' | 'interact' | 'lens' | 'hint' | 'mute' | 'pause';
 
 const bindings = new Map<string, Action>([
   ['KeyA', 'left'], ['ArrowLeft', 'left'],
   ['KeyD', 'right'], ['ArrowRight', 'right'],
   ['Space', 'jump'], ['KeyW', 'jump'], ['ArrowUp', 'jump'],
+  ['KeyS', 'down'], ['ArrowDown', 'down'],
   ['KeyE', 'interact'],
   ['KeyQ', 'lens'], ['ShiftLeft', 'lens'], ['ShiftRight', 'lens'],
   ['KeyH', 'hint'], ['KeyM', 'mute'], ['Escape', 'pause'],
