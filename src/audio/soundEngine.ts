@@ -60,5 +60,18 @@ export function play(name: Sound): void {
   if (name === 'bonk') tone(ctx, master, t, 240, 190, 0.18, 'square', 0.14);
   if (name === 'phase') [660, 990, 1320].forEach((f, i) => tone(ctx!, master!, t + i * 0.09, f, f * 1.5, 0.7, 'sine', 0.09));
   if (name === 'tick') tone(ctx, master, t, 1600, 1200, 0.04, 'square', 0.05);
+  if (name === 'thump') tone(ctx, master, t, 90, 38, 0.35, 'sine', 0.28);
+  if (name === 'squeak') tone(ctx, master, t, 1100, 1500, 0.07, 'sine', 0.05);
+  if (name === 'lock') [523, 659, 784, 1047].forEach((f) => tone(ctx!, master!, t, f, f, 1.4, 'sine', 0.13));
+  if (name === 'chirp') { tone(ctx, master, t, 70, 900, 1.3, 'sine', 0.3); tone(ctx, master, t, 140, 1800, 1.3, 'triangle', 0.1); }
   if (name === 'bell') [784, 988, 1175, 1568].forEach((f, i) => tone(ctx!, master!, t + i * 0.07, f, f, 0.6, 'sine', 0.14));
+}
+
+/** Two beam tones: they beat and buzz when out of step, and agree when aligned. */
+export function playTune(offset: number): void {
+  if (!ctx || !master) return;
+  const off = Math.min(4, Math.abs(offset)), t = ctx.currentTime;
+  const wave: OscillatorType = off > 1 ? 'sawtooth' : 'sine';
+  tone(ctx, master, t, 330, 330, 0.35, wave, 0.045);
+  tone(ctx, master, t, 330 * (1 + off * 0.045), 330 * (1 + off * 0.045), 0.35, wave, 0.045);
 }

@@ -9,7 +9,7 @@ export interface Body {
   buffer: number;      // seconds left that an early jump press is remembered
 }
 
-export interface Controls { direction: number; jumpPressed: boolean; jumpHeld: boolean; maxSpeed?: number }
+export interface Controls { direction: number; jumpPressed: boolean; jumpHeld: boolean; maxSpeed?: number; jumpScale?: number }
 
 export const ACCEL = 2200;
 export const MAX_SPEED = 310;
@@ -37,7 +37,7 @@ export function stepBody(b: Body, c: Controls, solids: readonly Solid[], dt: num
   b.buffer = c.jumpPressed ? BUFFER : Math.max(0, b.buffer - dt);
   let jumped = false;
   if (b.buffer > 0 && b.coyote > 0) {
-    b.vy = -JUMP_SPEED;
+    b.vy = -JUMP_SPEED * (c.jumpScale ?? 1);
     b.buffer = b.coyote = 0;
     jumped = true;
   }
