@@ -2,11 +2,13 @@
 export type Sound =
   | 'jump' | 'land' | 'pop' | 'bell' | 'thud' | 'ratchet' | 'boing' | 'whoosh'
   | 'boost' | 'squelch' | 'bonk' | 'phase' | 'tick'
-  | 'thump' | 'lock' | 'chirp' | 'squeak';
+  | 'thump' | 'lock' | 'chirp' | 'squeak'
+  | 'plink' | 'crystal' | 'mist';
 export type LondonRoom = 'orchard' | 'seesaw' | 'ricochet';
 export type FermiRoom = 'muon' | 'relay' | 'neutrino';
 export type LigoRoom = 'chasm' | 'mirrors' | 'chirp';
-export type RoomId = LondonRoom | FermiRoom | LigoRoom;
+export type AtacamaRoom = 'switch' | 'steps' | 'lens';
+export type RoomId = LondonRoom | FermiRoom | LigoRoom | AtacamaRoom;
 export type Event =
   | { type: 'say'; lines: string[] }
   | { type: 'sound'; name: Sound }

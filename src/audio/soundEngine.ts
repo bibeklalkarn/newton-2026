@@ -61,6 +61,9 @@ export function play(name: Sound): void {
   if (name === 'phase') [660, 990, 1320].forEach((f, i) => tone(ctx!, master!, t + i * 0.09, f, f * 1.5, 0.7, 'sine', 0.09));
   if (name === 'tick') tone(ctx, master, t, 1600, 1200, 0.04, 'square', 0.05);
   if (name === 'thump') tone(ctx, master, t, 90, 38, 0.35, 'sine', 0.28);
+  if (name === 'plink') tone(ctx, master, t, 900 + Math.random() * 700, 1900, 0.07, 'triangle', 0.09);
+  if (name === 'crystal') [1319, 1760, 2637].forEach((f, i) => tone(ctx!, master!, t + i * 0.04, f, f, 0.45, 'sine', 0.07));
+  if (name === 'mist') tone(ctx, master, t, 420, 160, 0.5, 'sine', 0.14);
   if (name === 'squeak') tone(ctx, master, t, 1100, 1500, 0.07, 'sine', 0.05);
   if (name === 'lock') [523, 659, 784, 1047].forEach((f) => tone(ctx!, master!, t, f, f, 1.4, 'sine', 0.13));
   if (name === 'chirp') { tone(ctx, master, t, 70, 900, 1.3, 'sine', 0.3); tone(ctx, master, t, 140, 1800, 1.3, 'triangle', 0.1); }
