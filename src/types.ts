@@ -7,6 +7,7 @@ export interface SaveState {
   muted: boolean;
   volume: number;                 // 0..1
   curiousCards: number[];         // unlocked level numbers
+  finished: boolean;              // the finale has been completed
 }
 
 /** How a character rig is posed this frame. Rigs are drawn with (x, y) = point between the feet. */

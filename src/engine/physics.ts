@@ -9,7 +9,7 @@ export interface Body {
   buffer: number;      // seconds left that an early jump press is remembered
 }
 
-export interface Controls { direction: number; jumpPressed: boolean; jumpHeld: boolean; maxSpeed?: number; jumpScale?: number }
+export interface Controls { direction: number; jumpPressed: boolean; jumpHeld: boolean; maxSpeed?: number; jumpScale?: number; gravity?: number }
 
 export const ACCEL = 2200;
 export const MAX_SPEED = 310;
@@ -43,7 +43,7 @@ export function stepBody(b: Body, c: Controls, solids: readonly Solid[], dt: num
   }
   // releasing early cuts the rise short
   if (!c.jumpHeld && b.vy < -JUMP_SPEED * 0.45) b.vy = -JUMP_SPEED * 0.45;
-  b.vy = Math.min(MAX_FALL, b.vy + GRAVITY * dt);
+  b.vy = Math.min(MAX_FALL, b.vy + (c.gravity ?? GRAVITY) * dt);
 
   b.x += b.vx * dt;
   for (const s of solids) {

@@ -10,7 +10,8 @@ export type FermiRoom = 'muon' | 'relay' | 'neutrino';
 export type LigoRoom = 'chasm' | 'mirrors' | 'chirp';
 export type AtacamaRoom = 'switch' | 'steps' | 'lens';
 export type CernRoom = 'coaster' | 'slit' | 'smash';
-export type RoomId = LondonRoom | FermiRoom | LigoRoom | AtacamaRoom | CernRoom;
+export type OrbitRoom = 'panel' | 'airlock' | 'dash' | 'gate' | 'ending' | 'credits';
+export type RoomId = LondonRoom | FermiRoom | LigoRoom | AtacamaRoom | CernRoom | OrbitRoom;
 export type Event =
   | { type: 'say'; lines: string[] }
   | { type: 'sound'; name: Sound }

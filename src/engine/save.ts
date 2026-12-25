@@ -3,7 +3,7 @@ import type { SaveState } from '../types';
 const SAVE_KEY = 'newton2026_save_v1';
 
 export function defaultSave(): SaveState {
-  return { unlockedLevel: 1, anchorKeys: 0, muted: false, volume: 1, curiousCards: [] };
+  return { unlockedLevel: 1, anchorKeys: 0, muted: false, volume: 1, curiousCards: [], finished: false };
 }
 
 function bounded(value: unknown, min: number, max: number, fallback: number): number {
@@ -20,6 +20,7 @@ function normalize(value: unknown): SaveState {
   state.anchorKeys = Math.floor(bounded(data.anchorKeys, 0, 5, state.anchorKeys));
   state.volume = bounded(data.volume, 0, 1, state.volume);
   state.muted = data.muted === true;
+  state.finished = data.finished === true;
   if (Array.isArray(data.curiousCards)) {
     for (const card of data.curiousCards) {
       if (Number.isInteger(card) && card >= 1 && card <= 6 && !state.curiousCards.includes(card)) {
