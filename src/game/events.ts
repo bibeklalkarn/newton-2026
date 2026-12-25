@@ -3,12 +3,14 @@ export type Sound =
   | 'jump' | 'land' | 'pop' | 'bell' | 'thud' | 'ratchet' | 'boing' | 'whoosh'
   | 'boost' | 'squelch' | 'bonk' | 'phase' | 'tick'
   | 'thump' | 'lock' | 'chirp' | 'squeak'
-  | 'plink' | 'crystal' | 'mist';
+  | 'plink' | 'crystal' | 'mist'
+  | 'clunk' | 'shimmer' | 'shutter' | 'zap' | 'beat' | 'smash';
 export type LondonRoom = 'orchard' | 'seesaw' | 'ricochet';
 export type FermiRoom = 'muon' | 'relay' | 'neutrino';
 export type LigoRoom = 'chasm' | 'mirrors' | 'chirp';
 export type AtacamaRoom = 'switch' | 'steps' | 'lens';
-export type RoomId = LondonRoom | FermiRoom | LigoRoom | AtacamaRoom;
+export type CernRoom = 'coaster' | 'slit' | 'smash';
+export type RoomId = LondonRoom | FermiRoom | LigoRoom | AtacamaRoom | CernRoom;
 export type Event =
   | { type: 'say'; lines: string[] }
   | { type: 'sound'; name: Sound }

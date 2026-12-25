@@ -9,15 +9,19 @@ const FERMI = [62, 66, 69, 74, 69, 66, 67, 71, 74, 79, 74, 71, 69, 73, 76, 81, 7
 const LIGO = [57, 64, 69, 72, 69, 64, 53, 60, 65, 69, 65, 60, 55, 62, 67, 71, 67, 62, 64, 60];
 // Atacama: airy G lydian at 108 BPM
 const ATACAMA = [67, 71, 74, 78, 74, 73, 69, 73, 76, 81, 76, 73, 66, 71, 74, 78, 74, 71, 73, 69];
+// CERN: sneaky E minor at 116 BPM
+const CERN = [52, 64, 55, 67, 59, 71, 55, 64, 52, 62, 55, 64, 50, 62, 54, 66, 57, 69, 59, 71];
 let fermi = false;
+let cern = false;
 let atacama = false;
 let ligo = false;
 let pace = 1;
 
-export function setMusicTheme(level: 'london' | 'fermilab' | 'ligo' | 'atacama', speed = 1): void {
+export function setMusicTheme(level: 'london' | 'fermilab' | 'ligo' | 'atacama' | 'cern', speed = 1): void {
   fermi = level === 'fermilab';
   ligo = level === 'ligo';
   atacama = level === 'atacama';
+  cern = level === 'cern';
   pace = speed;
 }
 
@@ -52,12 +56,12 @@ onAudioReady((ac, out) => {
     // after a background tab stalls the timer, skip ahead instead of playing a pile-up
     if (next < ac.currentTime) next = ac.currentTime + 0.05;
     while (next < ac.currentTime + 0.3) {
-      const f = hz((fermi ? FERMI : ligo ? LIGO : atacama ? ATACAMA : MELODY)[step % MELODY.length]);
+      const f = hz((fermi ? FERMI : ligo ? LIGO : atacama ? ATACAMA : cern ? CERN : MELODY)[step % MELODY.length]);
       tone(ac, classical, next, f, f, 0.22, 'triangle', 0.09);
       tone(ac, synth, next, f * 2, f * 2, 0.3, 'square', 0.022);
       if (step % 4 === 0) tone(ac, synth, next, f / 2, f / 2, BEAT * 4, 'sawtooth', 0.04);
       step++;
-      next += fermi ? (BEAT * 0.82) / pace : ligo ? BEAT * 1.04 : atacama ? BEAT * 0.926 : BEAT;
+      next += fermi ? (BEAT * 0.82) / pace : ligo ? BEAT * 1.04 : atacama ? BEAT * 0.926 : cern ? BEAT * 0.862 : BEAT;
     }
   }, 80);
 });

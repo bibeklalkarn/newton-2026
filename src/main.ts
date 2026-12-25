@@ -9,12 +9,14 @@ import { CREAM, fitCanvas, FONT, OUTLINE, VIEW_H, VIEW_W } from './engine/render
 import { loadSave, writeSave } from './engine/save';
 import { loadSprites } from './entities/sprite';
 import { askAtacama, createAtacama, updateAtacama, type Atacama } from './game/atacama';
-import type { AtacamaRoom, Event, FermiRoom, LigoRoom, LondonRoom, RoomId } from './game/events';
+import { askCern, createCern, updateCern, type Cern } from './game/cern';
+import type { AtacamaRoom, CernRoom, Event, FermiRoom, LigoRoom, LondonRoom, RoomId } from './game/events';
 import { askFermi, createFermi, TIERS, updateFermi, type Fermi } from './game/fermilab';
 import { askLigo, createLigo, updateLigo, type Ligo } from './game/ligo';
 import { askHint, createLevel, updateLevel, type Level } from './game/london';
 import { box, flat } from './levels/art';
 import { drawAtacama, loadAtacama } from './levels/atacamaView';
+import { drawCern, loadCern } from './levels/cernView';
 import { drawFermilab, loadFermilab } from './levels/fermilabView';
 import { drawLigo, loadLigo } from './levels/ligoView';
 import { loadLondon } from './levels/londonBackdrop';
@@ -39,15 +41,17 @@ const input = new Input(canvas, (clientX, clientY) => {
 const save = loadSave();
 const speech = new Speech();
 let scene: 'title' | 'map' | 'level' = 'title';
-type Any = Level | Fermi | Ligo | Atacama;
+type Any = Level | Fermi | Ligo | Atacama | Cern;
 let level: Any = createLevel();
 const isFermi = (l: Any): l is Fermi => l.room === 'muon' || l.room === 'relay' || l.room === 'neutrino';
 const isLigo = (l: Any): l is Ligo => l.room === 'chasm' || l.room === 'mirrors' || l.room === 'chirp';
 const isAtacama = (l: Any): l is Atacama => l.room === 'switch' || l.room === 'steps' || l.room === 'lens';
+const isCern = (l: Any): l is Cern => l.room === 'coaster' || l.room === 'slit' || l.room === 'smash';
 function createRoom(room: RoomId = 'orchard'): Any {
   if (room === 'muon' || room === 'relay' || room === 'neutrino') return createFermi(room as FermiRoom);
   if (room === 'chasm' || room === 'mirrors' || room === 'chirp') return createLigo(room as LigoRoom);
   if (room === 'switch' || room === 'steps' || room === 'lens') return createAtacama(room as AtacamaRoom);
+  if (room === 'coaster' || room === 'slit' || room === 'smash') return createCern(room as CernRoom);
   return createLevel(room as LondonRoom);
 }
 let paused = false;
@@ -111,9 +115,9 @@ function handle(event: Event): void {
   else if (event.type === 'room') go('level', event.next);
   else if (event.type === 'tune') playTune(event.offset);
   else {
-    const number = isAtacama(level) ? 4 : isLigo(level) ? 3 : isFermi(level) ? 2 : 1;
+    const number = isCern(level) ? 5 : isAtacama(level) ? 4 : isLigo(level) ? 3 : isFermi(level) ? 2 : 1;
     save.unlockedLevel = Math.max(save.unlockedLevel, number + 1);
-    save.anchorKeys = Math.max(save.anchorKeys, number - 1); // London scatters the keys; each lab after it returns one
+    save.anchorKeys = Math.max(save.anchorKeys, number); // one key for each place put right
     writeSave(save);
     go('map');
   }
@@ -134,6 +138,7 @@ function update(dt: number): void {
     else if (stop === 1 && save.unlockedLevel >= 2) go('level', 'muon');
     else if (stop === 2 && save.unlockedLevel >= 3) go('level', 'chasm');
     else if (stop === 3 && save.unlockedLevel >= 4) go('level', 'switch');
+    else if (stop === 4 && save.unlockedLevel >= 5) go('level', 'coaster');
     else if (stop > 0) {
       toast = stop < save.unlockedLevel ? `${STOPS[stop].name} is coming soon!` : `${STOPS[stop].name} is still locked.`;
       toastUntil = time + 2;
@@ -145,7 +150,7 @@ function update(dt: number): void {
       setMusicLens(lens === 'modern');
       play('pop');
     }
-    if (input.pressed('hint') || onHud(HUD_HITS.hint)) (isAtacama(level) ? askAtacama(level) : isLigo(level) ? askLigo(level) : isFermi(level) ? askFermi(level) : askHint(level)).forEach(handle);
+    if (input.pressed('hint') || onHud(HUD_HITS.hint)) (isCern(level) ? askCern(level) : isAtacama(level) ? askAtacama(level) : isLigo(level) ? askLigo(level) : isFermi(level) ? askFermi(level) : askHint(level)).forEach(handle);
     const hudClick = Object.values(HUD_HITS).some(onHud);
     const controls = {
       direction: Number(input.held('right')) - Number(input.held('left')),
@@ -155,7 +160,12 @@ function update(dt: number): void {
     // a pointer press also counts as E, except on the HUD
     const pointer = { ...input.pointer, down: input.pointerDown, clicked: click && !hudClick };
     const interact = input.pressed('interact') && !click;
-    if (isAtacama(level)) {
+    if (isCern(level)) {
+      // Space flips the sled and times the smash; a click or E does too
+      const press = input.pressed('interact') && !hudClick;
+      const flip = press || input.pressed('jump');
+      updateCern(level, controls, { interact: press, flip }, dt).forEach(handle);
+    } else if (isAtacama(level)) {
       updateAtacama(level, controls, { interact: input.pressed('interact') && !hudClick, turn: input.pressed('turn'), pointer }, dt).forEach(handle);
     } else if (isLigo(level)) {
       // clicking Noor or her mirror moves it, like R
@@ -166,7 +176,8 @@ function update(dt: number): void {
       // a click works as E here too, away from the HUD
       updateFermi(level, controls, vertical, input.pressed('interact') && !hudClick, dt).forEach(handle);
     } else updateLevel(level, controls, interact, pointer, dt).forEach(handle);
-    if (isAtacama(level)) setMusicTheme('atacama');
+    if (isCern(level)) setMusicTheme('cern');
+    else if (isAtacama(level)) setMusicTheme('atacama');
     else if (isLigo(level)) setMusicTheme('ligo');
     else if (isFermi(level)) setMusicTheme('fermilab', 1 + TIERS[level.tier].c * 0.35);
     else setMusicTheme('london');
@@ -195,12 +206,13 @@ function render(): void {
   if (scene === 'title') drawTitle(ctx, time);
   else if (scene === 'map') drawMap(ctx, time, save.unlockedLevel, time - entered);
   else {
-    if (isAtacama(level)) drawAtacama(ctx, level, speech.text, lensMix);
+    if (isCern(level)) drawCern(ctx, level, speech.text, lensMix);
+    else if (isAtacama(level)) drawAtacama(ctx, level, speech.text, lensMix);
     else if (isLigo(level)) drawLigo(ctx, level, speech.text, lensMix);
     else if (isFermi(level)) drawFermilab(ctx, level, speech.text, lensMix);
     else drawLondon(ctx, level, speech.text, lensMix);
     drawHud(ctx, { anchorKeys: save.anchorKeys, lens, muted: save.muted, time });
-    plaque(isAtacama(level) ? 'LEVEL 4: ATACAMA DESERT' : isLigo(level) ? 'LEVEL 3: LIGO' : isFermi(level) ? 'LEVEL 2: FERMILAB' : level.room === 'orchard' ? 'PROLOGUE: WOOLSTHORPE' : 'LEVEL 1: LONDON ROOFTOP LAB');
+    plaque(isCern(level) ? 'LEVEL 5: CERN' : isAtacama(level) ? 'LEVEL 4: ATACAMA DESERT' : isLigo(level) ? 'LEVEL 3: LIGO' : isFermi(level) ? 'LEVEL 2: FERMILAB' : level.room === 'orchard' ? 'PROLOGUE: WOOLSTHORPE' : 'LEVEL 1: LONDON ROOFTOP LAB');
     if (paused) flat(ctx, 0, 0, VIEW_W, VIEW_H, 'rgba(30,27,46,0.55)');
   }
   for (const b of buttons()) drawButton(ctx, b, inside(input.pointer, b));
@@ -223,8 +235,8 @@ function frame(now: number): void {
   render();
   requestAnimationFrame(frame);
 }
-await Promise.all([loadSprites(), loadLondon(), loadFermilab(), loadLigo(), loadAtacama()]);
-// development only: ?room=orchard|seesaw|ricochet|muon|relay|neutrino|chasm|mirrors|chirp|switch|steps|lens|map jumps straight there
+await Promise.all([loadSprites(), loadLondon(), loadFermilab(), loadLigo(), loadAtacama(), loadCern()]);
+// development only: ?room=orchard|seesaw|ricochet|muon|relay|neutrino|chasm|mirrors|chirp|switch|steps|lens|coaster|slit|smash|map jumps straight there
 if (import.meta.env.DEV) {
   const room = new URLSearchParams(location.search).get('room');
   if (room === 'map') go('map');
