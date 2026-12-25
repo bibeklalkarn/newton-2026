@@ -23,8 +23,9 @@ import { drawLigo, loadLigo } from './levels/ligoView';
 import { loadLondon } from './levels/londonBackdrop';
 import { drawLondon } from './levels/londonView';
 import { drawOrbit, loadOrbit } from './levels/orbitView';
-import { drawHud, HUD_HITS, type Rect } from './ui/hud';
-import { drawButton, drawMap, drawTitle, stopButton, STOPS, type Button } from './ui/menus';
+import { CARDS, COOL, drawCard, drawMagnifier } from './ui/curiousCard';
+import { drawHud, drawQuit, HUD_HITS, type Rect } from './ui/hud';
+import { drawButton, drawMap, drawTitle, loadTitle, stopButton, STOPS, type Button } from './ui/menus';
 import type { LensMode, Vec2 } from './types';
 
 const STEP = 1 / 60;
@@ -66,14 +67,44 @@ let time = 0;
 let entered = 0;  // when the current scene began
 let toast = '';
 let toastUntil = 0;
+let card = 0;     // which Curious? card is open, 0 for none
+let focus = 0;    // keyboard selection in menus
+let typed = false; // show the selection only once the keyboard has been used
+let shake = 0;    // screen shake left, in game units
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const JOLT: Partial<Record<string, number>> = { thud: 6, bonk: 6, zap: 7, smash: 9 };
+
+/** A level's card is earned by finishing it, including in saves made before cards existed. */
+const earned = (number: number) => number < save.unlockedLevel || (number === 6 && save.finished);
+const read = new Set(save.curiousCards);
+const MAGNIFIER: [number, number][] = [[-46, 0], [-46, 0], [-46, 0], [-46, 0], [-44, 16], [-46, 0]];
+const magnifier = (i: number): Rect => ({ x: STOPS[i].at[0] + MAGNIFIER[i][0] - 20, y: STOPS[i].at[1] + MAGNIFIER[i][1] - 20, w: 40, h: 40 });
+function openCard(number: number): void {
+  if (!earned(number)) return;
+  card = number;
+  read.add(number);
+  save.curiousCards = [...read];
+  writeSave(save);
+  play('pop');
+}
 
 setVolume(save.muted ? 0 : save.volume);
+// muting in one tab mutes every open copy of the game
+window.addEventListener('storage', () => {
+  const other = loadSave();
+  save.muted = other.muted;
+  save.volume = other.volume;
+  setVolume(save.muted ? 0 : save.volume);
+});
 
 const inside = (p: Vec2, r: Rect) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 
 function go(next: typeof scene, room?: RoomId): void {
   scene = next;
   paused = false;
+  card = 0;
+  focus = next === 'map' ? Math.min(5, save.unlockedLevel - 1) : 0;
+  shake = 0;
   entered = time;
   speech.say();
   if (next === 'level') level = createRoom(room);
@@ -86,13 +117,16 @@ function buttons(): Button[] {
       { id: 'resume', label: 'Resume', x: 510, y: 270, w: 260, h: 54 },
       { id: 'restart', label: 'Restart room', x: 510, y: 340, w: 260, h: 54 },
       { id: 'map', label: 'World Map', x: 510, y: 410, w: 260, h: 54 },
+      { id: 'volume', label: `Volume: ${save.muted ? 'off' : `${Math.round(save.volume * 100)}%`}`, x: 510, y: 480, w: 260, h: 54 },
     ];
   }
   if (scene === 'title') {
-    const list: Button[] = [{ id: 'play', label: 'PLAY', x: 510, y: 240, w: 260, h: 70 }];
-    if (save.unlockedLevel > 1) list.push({ id: 'map', label: 'CHAPTERS', x: 530, y: 326, w: 220, h: 52 });
-    list.push({ id: 'sound', label: save.muted ? 'Sound: off' : 'Sound: on', x: 1090, y: 30, w: 160, h: 48 });
-    return list;
+    // the buttons are painted on the title art; these are where they sit
+    return [
+      { id: 'play', label: 'PLAY', x: 448, y: 626, w: 181, h: 55, painted: true },
+      { id: 'map', label: 'CHAPTERS', x: 652, y: 626, w: 181, h: 55, painted: true },
+      { id: 'sound', label: save.muted ? 'off' : 'on', x: 1194, y: 34, w: 52, h: 52, painted: true },
+    ];
   }
   return scene === 'map' ? [{ id: 'title', label: 'Title', x: 30, y: 646, w: 130, h: 50 }] : [];
 }
@@ -110,12 +144,25 @@ function press(id: string): void {
   else if (id === 'title') go('title');
   else if (id === 'sound') toggleMute();
   else if (id === 'restart') go('level', level.room);
+  else if (id === 'volume') cycleVolume();
   else paused = false;
+}
+
+/** 100 → 75 → 50 → 25 → off → 100 */
+function cycleVolume(): void {
+  if (save.muted) { save.muted = false; save.volume = 1; }
+  else if (save.volume <= 0.25) save.muted = true;
+  else save.volume = Math.ceil(save.volume * 4 - 1) / 4;
+  setVolume(save.muted ? 0 : save.volume);
+  writeSave(save);
 }
 
 function handle(event: Event): void {
   if (event.type === 'say') speech.say(...event.lines);
-  else if (event.type === 'sound') play(event.name);
+  else if (event.type === 'sound') {
+    play(event.name);
+    if (!calm) shake = Math.max(shake, JOLT[event.name] ?? 0);
+  }
   else if (event.type === 'burst') burst(event.x, event.y, event.kind);
   else if (event.type === 'room') go('level', event.next);
   else if (event.type === 'tune') playTune(event.offset);
@@ -123,35 +170,78 @@ function handle(event: Event): void {
     const number = isOrbit(level) ? 6 : isCern(level) ? 5 : isAtacama(level) ? 4 : isLigo(level) ? 3 : isFermi(level) ? 2 : 1;
     save.unlockedLevel = Math.max(save.unlockedLevel, number + 1);
     save.anchorKeys = Math.max(save.anchorKeys, Math.min(5, number)); // one key for each place put right
+    focus = 0;
     if (number === 6) save.finished = true;
     writeSave(save);
     go('map');
   }
 }
 
+function enter(stop: number): void {
+  const rooms: RoomId[] = ['orchard', 'muon', 'chasm', 'switch', 'coaster', 'panel'];
+  if (stop < save.unlockedLevel) go('level', rooms[stop]);
+  else {
+    toast = `${STOPS[stop].name} is still locked.`;
+    toastUntil = time + 2;
+    play('pop');
+  }
+}
+
+const back = () => input.hit('ArrowLeft', 'ArrowUp', 'KeyA', 'KeyW');
+const forward = () => input.hit('ArrowRight', 'ArrowDown', 'KeyD', 'KeyS');
+const confirm = () => input.hit('Enter', 'NumpadEnter', 'Space', 'KeyE');
+
+/** Mouse and keyboard for the title, the map, the pause panel and the cards. */
+function updateMenu(click: boolean): void {
+  if (card) {
+    if (confirm() || input.pressed('pause') || (click && inside(input.pointer, COOL))) { card = 0; play('pop'); }
+    return;
+  }
+  const list = buttons();
+  const stops = scene === 'map' ? STOPS.length : 0;
+  const count = stops + list.length;
+  if (click) {
+    typed = false;
+    const button = list.find((b) => inside(input.pointer, b));
+    if (button) return press(button.id);
+    if (scene !== 'map') return;
+    const glass = STOPS.findIndex((_, i) => earned(i + 1) && inside(input.pointer, magnifier(i)));
+    if (glass >= 0) return openCard(glass + 1);
+    const stop = STOPS.findIndex((_, i) => inside(input.pointer, stopButton(i)));
+    if (stop >= 0) enter(stop);
+    return;
+  }
+  if (back() || forward()) {
+    if (typed) focus = (focus + (forward() ? 1 : count - 1)) % count;
+    typed = true;
+  } else if (confirm()) {
+    if (focus < stops) enter(focus);
+    else press(list[focus - stops].id);
+  } else if (input.hit('KeyC', 'KeyH') && focus < stops) openCard(focus + 1);
+  else if (input.pressed('pause') && scene === 'map') go('title');
+}
+
 function update(dt: number): void {
   time += dt;
+  shake = Math.max(0, shake - dt * 30);
   const click = input.clicked();
-  const onHud = (r: Rect) => click && inside(input.pointer, r);
+  // the ending and credits have no HUD to click
+  const cutscene = isOrbit(level) && (level.room === 'credits' || level.plugged >= 0);
+  const onHud = (r: Rect) => click && !cutscene && inside(input.pointer, r);
+  // quitting works everywhere in a level, cutscenes too
+  if (scene === 'level' && !paused && click && inside(input.pointer, HUD_HITS.quit)) {
+    play('pop');
+    go('map');
+    input.endStep();
+    return;
+  }
   if (input.pressed('mute') || (scene === 'level' && onHud(HUD_HITS.mute))) toggleMute();
-  if (input.pressed('pause') && scene === 'level') paused = !paused;
-  const button = click ? buttons().find((b) => inside(input.pointer, b)) : undefined;
-  if (button) press(button.id);
-  else if (scene === 'title' && input.pressed('jump')) press('play');
-  else if (scene === 'map' && click) {
-    const stop = STOPS.findIndex((_, i) => inside(input.pointer, stopButton(i)));
-    if (stop === 0) go('level', 'orchard');
-    else if (stop === 1 && save.unlockedLevel >= 2) go('level', 'muon');
-    else if (stop === 2 && save.unlockedLevel >= 3) go('level', 'chasm');
-    else if (stop === 3 && save.unlockedLevel >= 4) go('level', 'switch');
-    else if (stop === 4 && save.unlockedLevel >= 5) go('level', 'coaster');
-    else if (stop === 5 && save.unlockedLevel >= 6) go('level', 'panel');
-    else if (stop > 0) {
-      toast = `${STOPS[stop].name} is still locked.`;
-      toastUntil = time + 2;
-      play('pop');
-    }
-  } else if (scene === 'level' && !paused) {
+  if (input.pressed('pause') && scene === 'level') {
+    paused = !paused;
+    focus = 0;
+  }
+  if (scene !== 'level' || paused) updateMenu(click);
+  else if (scene === 'level' && !paused) {
     if (input.pressed('lens') || onHud(HUD_HITS.lens)) {
       lens = lens === 'classical' ? 'modern' : 'classical';
       setMusicLens(lens === 'modern');
@@ -217,19 +307,46 @@ function render(): void {
   if (scene === 'title') drawTitle(ctx, time);
   else if (scene === 'map') drawMap(ctx, time, save.finished ? STOPS.length + 1 : save.unlockedLevel, time - entered);
   else {
+    ctx.save();
+    if (shake && !paused) {
+      // zoom a touch so the edges never show while it rattles
+      ctx.translate(640 + Math.sin(time * 90) * shake, 360 + Math.cos(time * 77) * shake);
+      ctx.scale(1 + shake / 300, 1 + shake / 300);
+      ctx.translate(-640, -360);
+    }
     if (isOrbit(level)) drawOrbit(ctx, level, speech.text, lensMix);
     else if (isCern(level)) drawCern(ctx, level, speech.text, lensMix);
     else if (isAtacama(level)) drawAtacama(ctx, level, speech.text, lensMix);
     else if (isLigo(level)) drawLigo(ctx, level, speech.text, lensMix);
     else if (isFermi(level)) drawFermilab(ctx, level, speech.text, lensMix);
     else drawLondon(ctx, level, speech.text, lensMix);
+    ctx.restore();
     // the ending and credits play without the HUD
     const cutscene = isOrbit(level) && (level.room === 'credits' || level.plugged >= 0);
     if (!cutscene) drawHud(ctx, { anchorKeys: save.anchorKeys, lens, muted: save.muted, time });
     if (!cutscene) plaque(isOrbit(level) ? 'LEVEL 6: ORBITAL FINALE' : isCern(level) ? 'LEVEL 5: CERN' : isAtacama(level) ? 'LEVEL 4: ATACAMA DESERT' : isLigo(level) ? 'LEVEL 3: LIGO' : isFermi(level) ? 'LEVEL 2: FERMILAB' : level.room === 'orchard' ? 'PROLOGUE: WOOLSTHORPE' : 'LEVEL 1: LONDON ROOFTOP LAB');
     if (paused) flat(ctx, 0, 0, VIEW_W, VIEW_H, 'rgba(30,27,46,0.55)');
+    else drawQuit(ctx, inside(input.pointer, HUD_HITS.quit));
   }
-  for (const b of buttons()) drawButton(ctx, b, inside(input.pointer, b));
+  const stops = scene === 'map' ? STOPS.length : 0;
+  buttons().forEach((b, i) => drawButton(ctx, b, inside(input.pointer, b) || (typed && focus === stops + i)));
+  if (scene === 'map') {
+    STOPS.forEach((s, i) => {
+      if (typed && focus === i) {
+        ctx.strokeStyle = '#FF6B57';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(s.at[0], s.at[1], 30 + Math.sin(time * 6) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (earned(i + 1)) drawMagnifier(ctx, magnifier(i), inside(input.pointer, magnifier(i)), !read.has(i + 1), time);
+    });
+    if (save.unlockedLevel > 1) drawButton(ctx, { id: '', label: 'Magnifier = Curious?', x: 1000, y: 646, w: 250, h: 50 }, false);
+  }
+  if (card) {
+    drawCard(ctx, card, time);
+    drawButton(ctx, { id: 'cool', label: 'Cool!', ...COOL }, inside(input.pointer, COOL) || typed);
+  }
   if (time < toastUntil && scene === 'map') drawButton(ctx, { id: '', label: toast, x: 440, y: 640, w: 400, h: 50 }, false);
   // quick fade in whenever the scene changes
   const fade = 1 - (time - entered) / 0.35;
@@ -249,12 +366,14 @@ function frame(now: number): void {
   render();
   requestAnimationFrame(frame);
 }
-await Promise.all([loadSprites(), loadLondon(), loadFermilab(), loadLigo(), loadAtacama(), loadCern(), loadOrbit()]);
+await Promise.all([loadSprites(), loadLondon(), loadFermilab(), loadLigo(), loadAtacama(), loadCern(), loadOrbit(), loadTitle()]);
 // development only: ?room=orchard|seesaw|ricochet|muon|relay|neutrino|chasm|mirrors|chirp|switch|steps|lens|coaster|slit|smash|panel|airlock|dash|gate|ending|credits|map jumps straight there
 if (import.meta.env.DEV) {
   const room = new URLSearchParams(location.search).get('room');
+  const peekCard = Number(new URLSearchParams(location.search).get('card'));
   if (room === 'map') go('map');
-  else if (room) go('level', room as RoomId);
+  if (peekCard >= 1 && peekCard <= CARDS.length) { go('map'); card = peekCard; }
+  if (room && room !== 'map' && !peekCard) go('level', room as RoomId);
 }
 last = performance.now();
 requestAnimationFrame(frame);

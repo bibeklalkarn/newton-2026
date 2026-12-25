@@ -18,12 +18,15 @@ export class Input {
   private clickPending = false;
   private readonly down = new Map<string, Action>();
   private readonly presses = new Set<Action>();
+  private readonly codes = new Set<string>(); // raw keys, for menus
   private readonly listeners = new AbortController();
 
   constructor(canvas: HTMLCanvasElement, toVirtual: (clientX: number, clientY: number) => Vec2) {
     const options = { signal: this.listeners.signal };
     window.addEventListener('keydown', event => {
       if (event.code === 'Space' || event.code.startsWith('Arrow')) event.preventDefault();
+      if (event.ctrlKey || event.metaKey || event.altKey) return; // browser shortcuts
+      if (!event.repeat) this.codes.add(event.code);
       const action = bindings.get(event.code);
       if (!action || event.repeat || this.down.has(event.code)) return;
       this.down.set(event.code, action);
@@ -67,9 +70,11 @@ export class Input {
 
   pressed(action: Action): boolean { return this.presses.has(action); }
   clicked(): boolean { return this.clickPending; }
+  hit(...codes: string[]): boolean { return codes.some(code => this.codes.has(code)); }
 
   endStep(): void {
     this.presses.clear();
+    this.codes.clear();
     this.clickPending = false;
   }
 

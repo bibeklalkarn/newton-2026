@@ -30,13 +30,22 @@ export function updateParticles(dt: number): void {
 }
 
 export function drawParticles(ctx: CanvasRenderingContext2D): void {
-  for (const p of pool) {
-    if (p.life <= 0) continue;
+  pool.forEach((p, i) => {
+    if (p.life <= 0) return;
     ctx.globalAlpha = Math.min(1, (p.life / p.max) * 2);
     ctx.fillStyle = p.color;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    const shape = p.gravity > 0 ? i % 3 : 0; // dust stays round
+    if (shape === 0) ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    else {
+      const spin = p.life * 9 + i, points = shape === 1 ? 4 : 8;
+      for (let k = 0; k < points; k++) {
+        const a = spin + (k / points) * Math.PI * 2;
+        const r = p.size * (shape === 1 ? 1.3 : k % 2 ? 0.55 : 1.7); // square or sparkle
+        ctx.lineTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r);
+      }
+    }
     ctx.fill();
-  }
+  });
   ctx.globalAlpha = 1;
 }

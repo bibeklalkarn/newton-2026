@@ -6,7 +6,17 @@ const waiting: ((ctx: AudioContext, out: AudioNode) => void)[] = [];
 
 export function setVolume(volume: number): void {
   level = volume;
-  if (ctx && master) master.gain.setTargetAtTime(level, ctx.currentTime, 0.02);
+  if (ctx && master) {
+    master.gain.cancelScheduledValues(ctx.currentTime);
+    master.gain.setValueAtTime(level, ctx.currentTime);
+  }
+  wake();
+}
+
+/** The audio engine only runs when there is something to hear: sound on, and this tab in view. */
+function wake(): void {
+  if (!ctx) return;
+  void (level > 0 && !document.hidden ? ctx.resume() : ctx.suspend());
 }
 
 export function onAudioReady(start: (ctx: AudioContext, out: AudioNode) => void): void {
@@ -18,13 +28,19 @@ function unlock(): void {
     ctx = new AudioContext();
     master = ctx.createGain();
     master.gain.value = level;
-    master.connect(ctx.destination);
+    // keeps a smash, a bell and the music from clipping when they land together
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -10;
+    limiter.ratio.value = 12;
+    limiter.attack.value = 0.003;
+    master.connect(limiter).connect(ctx.destination);
     for (const start of waiting) start(ctx, master);
   }
-  void ctx.resume();
+  wake();
 }
 window.addEventListener('pointerdown', unlock);
 window.addEventListener('keydown', unlock);
+document.addEventListener('visibilitychange', wake);
 
 export function tone(
   ac: AudioContext, out: AudioNode, at: number, from: number, to: number,
@@ -46,7 +62,7 @@ export function tone(
 import type { Sound } from '../game/events';
 
 export function play(name: Sound): void {
-  if (!ctx || !master) return;
+  if (!ctx || !master || !level) return;
   const t = ctx.currentTime;
   if (name === 'jump') tone(ctx, master, t, 260, 620, 0.14, 'triangle', 0.18);
   if (name === 'land') tone(ctx, master, t, 150, 60, 0.12, 'sine', 0.3);
@@ -78,7 +94,7 @@ export function play(name: Sound): void {
 
 /** Two beam tones: they beat and buzz when out of step, and agree when aligned. */
 export function playTune(offset: number): void {
-  if (!ctx || !master) return;
+  if (!ctx || !master || !level) return;
   const off = Math.min(4, Math.abs(offset)), t = ctx.currentTime;
   const wave: OscillatorType = off > 1 ? 'sawtooth' : 'sine';
   tone(ctx, master, t, 330, 330, 0.35, wave, 0.045);

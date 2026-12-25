@@ -15,7 +15,8 @@ export interface HudState {
 
 export interface Rect { x: number; y: number; w: number; h: number }
 
-export const HUD_HITS: { lens: Rect; hint: Rect; mute: Rect } = {
+export const HUD_HITS: { lens: Rect; hint: Rect; mute: Rect; quit: Rect } = {
+  quit: { x: 24, y: VIEW_H - 64, w: 104, h: 40 },
   lens: { x: VIEW_W - 262, y: 24, w: 166, h: 60 },
   hint: { x: VIEW_W - 84, y: 24, w: 60, h: 60 },
   mute: { x: VIEW_W - 64, y: VIEW_H - 64, w: 40, h: 40 },
@@ -105,6 +106,18 @@ function drawHint(ctx: Ctx): void {
   label(ctx, '?', 21, -10, 14);
   ctx.restore();
   label(ctx, '[H]', 3, 27, 12);
+  ctx.restore();
+}
+
+/** Back to the chapters map. Shown in every level, cutscenes included. */
+export function drawQuit(ctx: Ctx, hover: boolean): void {
+  const r = HUD_HITS.quit;
+  ctx.save();
+  panel(ctx, r, 13, hover ? '#FFE6A7' : CREAM);
+  stroke(ctx, new Path2D(`M${r.x + 17} ${r.y + 13} l14 14 M${r.x + 31} ${r.y + 13} l-14 14`), 3.5, coral);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  label(ctx, 'QUIT', r.x + 68, r.y + 21, 18);
   ctx.restore();
 }
 
