@@ -82,3 +82,7 @@ The hosted version is the production build on the `gh-pages` branch, made with `
 - The world map was generated with OpenAI Codex.
 - The code was written with [Claude Code](https://claude.com/claude-code).
 - Font: [Fredoka](https://fonts.google.com/specimen/Fredoka), under the SIL Open Font License.
+
+## License
+
+The code is under the [MIT License](LICENSE). The license does not cover the artwork: the images in `public/`, `docs/concept/` and `docs/screenshots/`. The Fredoka font keeps its own license.
